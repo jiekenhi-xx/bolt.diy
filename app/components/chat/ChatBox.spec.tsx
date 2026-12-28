@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import fc from 'fast-check';
 import type { ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -40,6 +40,51 @@ const props: ComponentProps<typeof ChatBox> = {
   setQrModalOpen: noop,
   handleFileUpload: noop,
 };
+
+it('delegates the reviewed draft from the Agent menu without sending it to the chat model', async () => {
+  const send = vi.fn();
+  const id = '550e8400-e29b-41d4-a716-446655440000';
+  const conversationId = '660e8400-e29b-41d4-a716-446655440001';
+
+  const request = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json({ id, status: 'WORKING' }))
+    .mockResolvedValueOnce(Response.json({ id, status: 'READY', app_conversation_id: conversationId }));
+
+  try {
+    render(<ChatBox {...props} handleSendMessage={send} chatStarted={false} />);
+    fireEvent.keyDown(screen.getByTitle('Agent Mode'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /OpenHands/ }));
+
+    const draft = await screen.findByLabelText('Task');
+    expect(draft).toHaveValue(props.input);
+    fireEvent.change(draft, { target: { value: 'Review my code' } });
+    fireEvent.change(screen.getByLabelText('OpenHands Cloud API key'), { target: { value: 'test-key' } });
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Send to OpenHands'));
+
+    const check = await screen.findByText('Check status');
+    expect(request).toHaveBeenCalledWith(
+      '/api/openhands',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer test-key' }),
+        body: JSON.stringify({ message: 'Review my code' }),
+      }),
+    );
+    expect(screen.queryByRole('link', { name: /Follow the task/ })).toBeNull();
+    fireEvent.click(check);
+
+    const link = await screen.findByRole('link', { name: /Follow the task/ });
+    expect(link).toHaveAttribute('href', `https://app.all-hands.dev/conversations/${conversationId}`);
+    expect(request).toHaveBeenLastCalledWith(
+      '/api/openhands',
+      expect.objectContaining({ body: JSON.stringify({ taskId: id }) }),
+    );
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    request.mockRestore();
+  }
+});
 
 it('keeps IME and newline keystrokes in the composer during idle and streaming states (b0ca49d)', () => {
   const send = vi.fn();
