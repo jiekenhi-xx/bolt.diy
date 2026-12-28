@@ -115,6 +115,12 @@ LMSTUDIO_API_BASE_URL=http://127.0.0.1:1234
 
 Replace only the placeholders you need and remove or comment out the rest. To use OpenRouter's free router, select **OpenRouter** in the provider selector, then select **Free Models Router** (`openrouter/free`) in the model selector. Free-model availability and rate limits depend on OpenRouter. For Docker, `127.0.0.1` refers to the container; configure local provider endpoints to reach the host instead, for example with `host.docker.internal` where supported.
 
+### Delegating a task to OpenHands Cloud
+
+In the chat composer, open **Agent → OpenHands**. Review the task copied from your draft, optionally enter an `owner/repo` that OpenHands can access, and enter a [Cloud API key](https://app.all-hands.dev/settings/api-keys), not an LLM key. **Send to OpenHands** starts a separate Cloud conversation that may use credits. Use **Check status** until the conversation link appears, then follow the work in OpenHands.
+
+The bolt.diy server forwards the key, task text and optional repository to [OpenHands Cloud](https://docs.openhands.dev/openhands/usage/cloud/cloud-api). Use a trusted deployment over HTTPS. The key is not saved, and chat history, attachments and local changes are not uploaded. Closing the dialog does not cancel the remote task or apply changes to the workbench.
+
 ---
 
 ## Features

@@ -40,6 +40,7 @@ const ColorSchemeDialog = React.lazy(() =>
 );
 
 const McpTools = React.lazy(() => import('./MCPTools').then((module) => ({ default: module.McpTools })));
+const OpenHandsDialog = React.lazy(() => import('./OpenHandsDialog'));
 
 interface ChatBoxProps {
   isModelSettingsCollapsed: boolean;
@@ -89,6 +90,7 @@ interface ChatBoxProps {
 export const ChatBox: React.FC<ChatBoxProps> = (props) => {
   const [isMcpToolsOpen, setIsMcpToolsOpen] = React.useState<boolean>();
   const [isDesignDialogOpen, setIsDesignDialogOpen] = React.useState<boolean>();
+  const [isOpenHandsOpen, setIsOpenHandsOpen] = React.useState(false);
   const mcpToolsInitialized = useMCPStore((state) => state.isInitialized);
   const mcpSettings = useMCPStore((state) => state.settings);
   const attachedTerminalContexts = useStore(terminalContextAttachments);
@@ -487,6 +489,19 @@ export const ChatBox: React.FC<ChatBoxProps> = (props) => {
                     </div>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
+                    className="flex items-center gap-2 px-3 py-2 rounded-md text-sm cursor-pointer text-bolt-elements-textPrimary hover:bg-bolt-elements-item-backgroundActive focus:outline-none data-[disabled]:opacity-50"
+                    disabled={props.isStreaming || props.enhancingPrompt}
+                    onSelect={() => setIsOpenHandsOpen(true)}
+                  >
+                    <div className="i-ph:cloud-arrow-up text-lg" />
+                    <div className="flex flex-col">
+                      <span>OpenHands</span>
+                      <span className="text-xs text-bolt-elements-textSecondary">
+                        Delegate a task to OpenHands Cloud
+                      </span>
+                    </div>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
                     disabled={!props.chatStarted}
                     className={classNames(
                       'flex items-center gap-2 px-3 py-2 rounded-md text-sm',
@@ -510,6 +525,11 @@ export const ChatBox: React.FC<ChatBoxProps> = (props) => {
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
+            {isOpenHandsOpen && (
+              <React.Suspense fallback={null}>
+                <OpenHandsDialog initialMessage={props.input} onClose={() => setIsOpenHandsOpen(false)} />
+              </React.Suspense>
+            )}
             <IconButton
               title="Model Settings"
               className={classNames('transition-all flex items-center gap-1', {
